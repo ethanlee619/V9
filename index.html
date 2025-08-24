@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boss Siege — Noise Dreadnought (PNG assets) | 聽覺安全實驗室</title>
+<style>
+  :root { --bg:#0b1220; --fg:#e6edf3; --muted:#9aa4b2; --panel:#111827; --border:#243244;
+          --ok:#10b981; --warn:#f59e0b; --bad:#ef4444; }
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial,'Noto Sans','Liberation Sans',sans-serif}
+  .wrap{max-width:1100px;margin:28px auto;padding:0 16px}
+  .hdr{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .brand{display:flex;align-items:center;gap:10px}
+  .logo{width:40px;height:40px;border-radius:10px;object-fit:cover;border:1px solid var(--border);background:#fff}
+  h1{font-size:18px;margin:0} .sub{font-size:12px;color:var(--muted);margin-top:2px}
+  .lang{display:flex;gap:6px;align-items:center}
+  .pill{padding:6px 10px;border:1px solid var(--border);border-radius:999px;background:var(--panel);cursor:pointer;font-size:12px;color:var(--fg)}
+  .pill.active{background:#e6edf3;color:#0b1220;border-color:#e6edf3}
+  .card{background:linear-gradient(180deg,var(--panel),#0b1528);border:1px solid var(--border);border-radius:16px;padding:16px;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+  .btn{padding:10px 14px;border:1px solid #3b4860;border-radius:12px;background:#111a2b;color:#e6edf3;cursor:pointer}
+  .btn.primary{background:#e6edf3;color:#0b1220;border-color:#e6edf3}
+  .chip{display:inline-flex;align-items:center;gap:6px;border:1px solid #304057;border-radius:999px;padding:6px 10px;font-size:12px;background:#0c1624;color:#cbd5e1}
+  .meter{height:10px;background:#0c1624;border:1px solid #32455d;border-radius:999px;overflow:hidden}
+  .bar{height:100%;width:0%} .bar.ok{background:var(--ok)} .bar.warn{background:var(--warn)} .bar.bad{background:var(--bad)}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .cfg{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+  input[type="text"]{padding:8px 10px;border:1px solid #2d3c52;background:#0c1624;color:#e6edf3;border-radius:10px;min-width:260px}
+  .note{font-size:12px;color:#94a3b8}
+  .canvas-wrap{position:relative;border:1px solid var(--border);border-radius:14px;overflow:hidden;background:linear-gradient(#0a1422,#0b1b33)}
+  canvas{width:100%;height:380px;display:block}
+  .mobile{display:none;gap:8px;justify-content:center;margin-top:10px}
+  .mobile .btn{min-width:90px}
+  @media (max-width:820px){ .mobile{display:flex} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hdr">
+    <div class="brand">
+      <img class="logo" src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQXoSjnVDqcTeLuhDi4dXvsX7-haj-eNd92KHc3TSouXnJZO-Yv5Q-aIw1gS0Wd3zn4Ics&usqp=CAU" alt="仁安醫院護士學校 標誌">
+      <div>
+        <h1 id="brandTitle">Boss Siege — Noise Dreadnought</h1>
+        <div class="sub" id="brandSub">PNG assets: sin.png / ship.png / ear.png</div>
+      </div>
+    </div>
+    <div class="lang">
+      <button class="pill" id="btnEn">EN</button>
+      <button class="pill" id="btnZh">中文</button>
+    </div>
+  </header>
+
+  <section class="card" style="margin-top:16px">
+    <div class="row">
+      <span class="chip" id="help1">Move: ← → · Fire: Space</span>
+      <span class="chip" id="help2">Rule: Each muff hit −1 Boss HP; getting hit −10 Player HP</span>
+      <button class="btn primary" id="startBtn">Start</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <span class="chip">Boss HP: <b id="bossPct">100%</b></span>
+      <span class="chip">Player HP: <b id="playerHpText">100</b></span>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <div class="meter" style="flex:1"><div id="bossBar" class="bar bad" style="width:100%"></div></div>
+      <div class="meter" style="flex:1"><div id="hpBar" class="bar ok" style="width:100%"></div></div>
+    </div>
+    <div class="cfg">
+      <span class="note" id="imgNote">Put the PNGs next to this file: <b>sin.png</b> (hero), <b>ship.png</b> (boss), <b>ear.png</b> (projectile). Transparency is supported.</span>
+      <label class="note">Reward URL:</label><input id="rewardUrl" type="text" placeholder="./reward.png or ./reward.mp4">
+      <button class="btn" id="testReward">Test reward</button>
+    </div>
+    <div class="canvas-wrap" style="margin-top:10px">
+      <canvas id="cv" width="960" height="380" aria-label="Boss Siege"></canvas>
+    </div>
+    <div class="mobile">
+      <button class="btn" id="mLeft">◀</button>
+      <button class="btn" id="mFire">FIRE</button>
+      <button class="btn" id="mRight">▶</button>
+    </div>
+  </section>
+</div>
+
+<!-- Reward modal -->
+<div class="modal" id="rewardModal" style="position:fixed;inset:0;background:rgba(0,0,0,.78);display:none;align-items:center;justify-content:center;z-index:50">
+  <div class="box" style="background:#0f172a;border:1px solid #304057;border-radius:16px;padding:12px;max-width:92vw;max-height:88vh">
+    <div class="row" style="display:flex;justify-content:space-between;gap:8px">
+      <div class="chip" id="rewardTitle">Reward</div><button class="btn" id="againBtn">Play again</button>
+    </div>
+    <div style="margin-top:8px">
+      <img id="rewardImg" style="max-width:88vw;max-height:72vh;border-radius:12px;display:none">
+      <video id="rewardVid" style="max-width:88vw;max-height:72vh;border-radius:12px;display:none" controls autoplay playsinline></video>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== i18n =====
+const T={
+  en:{brandTitle:"Boss Siege — Noise Dreadnought",brandSub:"PNG assets: sin.png / ship.png / ear.png",
+      help1:"Move: ← → · Fire: Space",help2:"Rule: Each earmuff hit −1 Boss HP; getting hit −10 Player HP",
+      note:"Put PNGs next to this file: sin.png (hero), ship.png (boss), ear.png (projectile).",
+      reward:"Reward",again:"Play again"},
+  zh:{brandTitle:"圍攻風炮巨艦",brandSub:"PNG 圖像：sin.png / ship.png / ear.png",
+      help1:"操作：← → 移動 · Space 發射",help2:"規則：耳罩命中巨艦每次 −1 血；被噪音波打中每次 −10 血",
+      note:"請把 PNG 放在同一資料夾：sin.png（主角）、ship.png（巨艦）、ear.png（耳罩）。",reward:"獎勵",again:"再玩一次"}
+};
+let lang=localStorage.getItem('nihl_lang')||'zh';
+function setText(id,txt){const el=document.getElementById(id); if(el) el.textContent=txt;}
+function renderI18n(){
+  const L=T[lang];
+  setText('brandTitle',L.brandTitle); setText('brandSub',L.brandSub);
+  setText('help1',L.help1); setText('help2',L.help2);
+  setText('imgNote',L.note);
+  setText('rewardTitle',L.reward); document.getElementById('againBtn').textContent=L.again;
+  document.getElementById('btnEn').classList.toggle('active',lang==='en');
+  document.getElementById('btnZh').classList.toggle('active',lang==='zh');
+}
+document.getElementById('btnEn').onclick=()=>{lang='en'; localStorage.setItem('nihl_lang','en'); renderI18n();};
+document.getElementById('btnZh').onclick=()=>{lang='zh'; localStorage.setItem('nihl_lang','zh'); renderI18n();};
+
+// ===== Assets (PNG) =====
+const assets={ hero:new Image(), ship:new Image(), ear:new Image() };
+let heroReady=false, shipReady=false, earReady=false;
+assets.hero.onload=()=>{heroReady=true;}; assets.ship.onload=()=>{shipReady=true;}; assets.ear.onload=()=>{earReady=true;};
+assets.hero.onerror=()=>{heroReady=false;}; assets.ship.onerror=()=>{shipReady=false;}; assets.ear.onerror=()=>{earReady=false;};
+assets.hero.src='./sin.png'; assets.ship.src='./ship.png'; assets.ear.src='./ear.png';
+
+// ===== Game =====
+const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+const bossPct=document.getElementById('bossPct'), playerHpText=document.getElementById('playerHpText');
+const bossBar=document.getElementById('bossBar'), hpBar=document.getElementById('hpBar');
+const startBtn=document.getElementById('startBtn');
+const keys={left:false,right:false,fire:false};
+let G=null, last=0;
+
+window.addEventListener('keydown',e=>{
+  if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A') keys.left=true;
+  if(e.key==='ArrowRight'||e.key==='d'||e.key==='D') keys.right=true;
+  if(e.key===' '){ keys.fire=true; e.preventDefault(); }
+});
+window.addEventListener('keyup',e=>{
+  if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A') keys.left=false;
+  if(e.key==='ArrowRight'||e.key==='d'||e.key==='D') keys.right=false;
+  if(e.key===' ') keys.fire=false;
+});
+
+// mobile buttons
+function bindHold(btn, on, off){
+  const start=()=>on(); const end=()=>off();
+  btn.addEventListener('mousedown',start); btn.addEventListener('mouseup',end); btn.addEventListener('mouseleave',end);
+  btn.addEventListener('touchstart',(e)=>{e.preventDefault(); start();},{passive:false});
+  btn.addEventListener('touchend',(e)=>{e.preventDefault(); end();});
+}
+bindHold(document.getElementById('mLeft'), ()=>keys.left=true, ()=>keys.left=false);
+bindHold(document.getElementById('mRight'), ()=>keys.right=true, ()=>keys.right=false);
+bindHold(document.getElementById('mFire'), ()=>keys.fire=true, ()=>keys.fire=false);
+
+function start(){
+  G={
+    t:0, over:false, win:false, paused:false,
+    player:{x:cv.width/2, y:cv.height-32, w:36, h:36, speed:260, cd:0, hp:100},
+    boss:{x:cv.width/2-110, y:46, w:220, h:64, vx:120, hp:100, max:100, fireCd:0, hitFlash:0},
+    shots:[], waves:[], bgT:0
+  };
+  startBtn.textContent = (lang==='en'?'Pause':'暫停');
+  last=performance.now();
+  requestAnimationFrame(loop);
+}
+startBtn.onclick=()=>{
+  if(!G || G.over){ start(); }
+  else { G.paused=!G.paused; startBtn.textContent = G.paused ? (lang==='en'?'Resume':'繼續') : (lang==='en'?'Pause':'暫停'); if(!G.paused){ last=performance.now(); requestAnimationFrame(loop);} }
+};
+
+function update(dt){
+  if(G.over||G.paused) return;
+  G.t+=dt; G.bgT+=dt;
+  // player move
+  const p=G.player;
+  let dir=(keys.right?1:0) - (keys.left?1:0);
+  p.x += dir * p.speed * dt;
+  p.x = clamp(p.x, p.w/2+10, cv.width - p.w/2 - 10);
+
+  // fire (每發 1 傷)
+  p.cd=Math.max(0,p.cd-dt);
+  if(keys.fire && p.cd<=0){
+    G.shots.push({x:p.x, y:p.y-p.h/2, vy:-400, r:10, dmg:1});
+    p.cd = 0.22;
+  }
+
+  // boss move
+  const b=G.boss;
+  b.x += b.vx*dt;
+  if(b.x<10 || b.x+b.w>cv.width-10){ b.vx = -b.vx; b.x = clamp(b.x,10, cv.width-10-b.w); }
+  b.hitFlash = Math.max(0, b.hitFlash - dt);
+
+  // boss fire pattern（噪音波）
+  b.fireCd -= dt;
+  if(b.fireCd<=0){
+    const base = 0.9 - Math.min(0.5, G.t/40); // 愈後期愈快
+    const n = 2 + Math.floor(Math.random()*2);
+    for(let i=0;i<n;i++){
+      const x = b.x + 20 + Math.random()*(b.w-40);
+      const vy = 180 + Math.random()*140 + G.t*2;
+      const r = 12 + Math.random()*8;
+      G.waves.push({x:x, y:b.y+b.h, vy:vy, r:r});
+    }
+    b.fireCd = base + Math.random()*0.4;
+  }
+
+  // move
+  G.shots.forEach(s=>s.y += s.vy*dt);
+  G.shots = G.shots.filter(s=> s.y>-20);
+  G.waves.forEach(w=>w.y += w.vy*dt);
+  G.waves = G.waves.filter(w=> w.y < cv.height+40);
+
+  // shots vs boss
+  G.shots.forEach(s=>{
+    if(rectHit(s.x-s.r,s.y-s.r,s.r*2,s.r*2, b.x,b.y,b.w,b.h)){
+      b.hp -= s.dmg; s.y = -999; b.hitFlash = 0.15;
+    }
+  });
+
+  // waves vs player（每下 −10 HP）
+  G.waves.forEach(w=>{
+    if(circleRectHit(w.x,w.y,w.r, p.x-p.w/2, p.y-p.h/2, p.w, p.h)){
+      p.hp -= 10; w.y = cv.height + 999;
+    }
+  });
+
+  // HUD
+  const bossPctNum = Math.max(0, Math.ceil((b.hp/b.max)*100));
+  bossPct.textContent = bossPctNum + '%';
+  playerHpText.textContent = Math.max(0, p.hp);
+  bossBar.style.width = clamp((b.hp/b.max)*100,0,100) + '%';
+  hpBar.style.width = clamp(p.hp,0,100) + '%';
+  hpBar.className = 'bar ' + (p.hp>60?'ok':p.hp>0?'warn':'bad');
+
+  if(p.hp<=0){ gameOver(false); }
+  if(b.hp<=0){ gameOver(true); }
+}
+
+function draw(){
+  // bg
+  const t=G.bgT;
+  const g=ctx.createLinearGradient(0,0,0,cv.height);
+  g.addColorStop(0,'#0a1422'); g.addColorStop(1,'#0b1b33');
+  ctx.fillStyle=g; ctx.fillRect(0,0,cv.width,cv.height);
+  drawStars(60, t*0.2, '#1e293b'); drawStars(30, t*0.5, '#334155');
+  ctx.fillStyle='#0b1326'; ctx.fillRect(0, cv.height-20, cv.width, 20);
+
+  // boss
+  const b=G.boss;
+  if(shipReady){ ctx.save(); ctx.globalAlpha=b.hitFlash>0?0.75:1; ctx.drawImage(assets.ship, b.x, b.y, b.w, b.h); ctx.restore(); }
+  else{ ctx.fillStyle=b.hitFlash>0?'#fca5a5':'#0f172a'; ctx.fillRect(b.x,b.y,b.w,b.h); ctx.fillStyle='#1f2937'; for(let i=0;i<4;i++){ ctx.fillRect(b.x+20+i*40,b.y-10,20,10); } }
+  const hpw = Math.max(0,(b.hp/b.max)*b.w); ctx.fillStyle='#ef4444'; ctx.fillRect(b.x,b.y+b.h+6,hpw,6); ctx.strokeStyle='#fecaca'; ctx.strokeRect(b.x,b.y+b.h+6,b.w,6);
+
+  // player（主角）
+  const p=G.player; ctx.save(); ctx.translate(p.x,p.y);
+  if(heroReady){ drawCircleImage(ctx, assets.hero, -18,-18,36,36); }
+  else{ ctx.fillStyle='#e6edf3'; ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h); ctx.fillStyle='#0b1220'; ctx.font='12px system-ui'; ctx.textAlign='center'; ctx.fillText('杰',0,4); }
+  ctx.restore();
+
+  // shots（耳罩）
+  G.shots.forEach(s=>{
+    if(earReady){ ctx.drawImage(assets.ear, s.x-12, s.y-12, 24, 24); }
+    else{ ctx.fillStyle='#93c5fd'; ctx.beginPath(); ctx.arc(s.x,s.y,8,0,Math.PI*2); ctx.fill(); ctx.fillStyle='#fff'; ctx.font='10px system-ui'; ctx.textAlign='center'; ctx.fillText('Ear', s.x, s.y+3); }
+  });
+
+  // noise waves
+  G.waves.forEach(w=>{ const grd=ctx.createRadialGradient(w.x,w.y,2,w.x,w.y,w.r); grd.addColorStop(0,'#ffb4b4'); grd.addColorStop(1,'#ff7373'); ctx.fillStyle=grd; ctx.beginPath(); ctx.arc(w.x,w.y,w.r,0,Math.PI*2); ctx.fill(); });
+
+  if(G.over){ ctx.fillStyle='rgba(0,0,0,.78)'; ctx.fillRect(0,0,cv.width,cv.height); ctx.fillStyle='#e6edf3'; ctx.font='18px system-ui'; ctx.textAlign='center'; const msgWin=(lang==='en'?'Boss defeated!':'擊退風炮巨艦！'); const msgLose=(lang==='en'?'Player down.':'主角倒下了。'); ctx.fillText(G.win?msgWin:msgLose, cv.width/2, cv.height/2-6); }
+}
+
+function loop(now){
+  if(!G) return;
+  if(!G.paused && !G.over){ const dt=Math.min(0.033,(now-last)/1000); last=now; update(dt); draw(); requestAnimationFrame(loop); }
+  else{ draw(); }
+}
+
+function gameOver(win){
+  G.over=true; G.win=win;
+  startBtn.textContent = (lang==='en'?'Restart':'再來一局');
+  if(win){ showReward(); }
+}
+
+// ===== Reward popup =====
+const rewardModal=document.getElementById('rewardModal');
+const rewardImg=document.getElementById('rewardImg');
+const rewardVid=document.getElementById('rewardVid');
+const rewardUrl=document.getElementById('rewardUrl');
+document.getElementById('againBtn').onclick=()=>{ rewardModal.style.display='none'; start(); };
+document.getElementById('testReward').onclick=()=>{ showReward(); };
+
+function showReward(){
+  const url=(rewardUrl.value||'').trim() || './reward.png';
+  const lower=url.toLowerCase();
+  rewardImg.style.display='none'; rewardVid.style.display='none'; rewardVid.pause();
+  if(lower.endsWith('.mp4')||lower.endsWith('.webm')||lower.endsWith('.mov')){
+    rewardVid.src=url; rewardVid.style.display='block'; rewardVid.currentTime=0; rewardVid.play().catch(()=>{});
+  }else{
+    rewardImg.src=url; rewardImg.style.display='block';
+  }
+  rewardModal.style.display='flex';
+}
+
+// ===== Helpers =====
+function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
+function rectHit(ax,ay,aw,ah,bx,by,bw,bh){ return ax<bx+bw && ax+aw>bx && ay<by+bh && ay+ah>by; }
+function circleRectHit(cx,cy,cr, rx,ry,rw,rh){ const tx=clamp(cx,rx,rx+rw), ty=clamp(cy,ry,ry+rh); const dx=cx-tx, dy=cy-ty; return dx*dx+dy*dy <= cr*cr; }
+function drawCircleImage(ctx,img,x,y,w,h){ ctx.save(); ctx.beginPath(); const r=Math.min(w,h)/2; ctx.arc(x+w/2,y+h/2,r,0,Math.PI*2); ctx.clip(); ctx.drawImage(img,x,y,w,h); ctx.restore(); }
+function drawStars(n,off,color){ const h=cv.height, w=cv.width; ctx.fillStyle=color; for(let i=0;i<n;i++){ const x=(i*97.3*3 + off*23) % w; const y=(i*71.7*2 + off*41) % (h-40); ctx.fillRect(x,y,2,2); } }
+
+// init
+renderI18n();
+</script>
+</body>
+</html>
